@@ -1,0 +1,180 @@
+-- FPS BOOST BUTTON with Rainbow Color
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local Player = Players.LocalPlayer
+
+-- Remove previous UI if exists
+if CoreGui:FindFirstChild("FPSBoostUI") then
+    CoreGui.FPSBoostUI:Destroy()
+end
+
+-- Create ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "FPSBoostUI"
+gui.Parent = CoreGui
+
+-- Create Rainbow FPS BOOST Button
+local btn = Instance.new("TextButton")
+btn.Parent = gui
+btn.Size = UDim2.new(0, 180, 0, 48)
+btn.Position = UDim2.new(0.5, -90, 0.05, 0)
+btn.Text = "FPS BOOST"
+btn.TextScaled = true
+btn.Font = Enum.Font.GothamBold
+btn.BackgroundColor3 = Color3.fromRGB(0,0,0)
+btn.TextColor3 = Color3.new(1,1,1)
+btn.BorderSizePixel = 2
+btn.BorderColor3 = Color3.fromRGB(255,255,255)
+btn.AutoButtonColor = false
+
+-- Rainbow effect
+spawn(function()
+    while btn and btn.Parent do
+        local t = tick() * 1.5
+        btn.BackgroundColor3 = Color3.fromHSV((t % 5) / 5, 0.7, 0.9)
+        wait(0.05)
+    end
+end)
+
+-- FPS BOOST Function
+local function FPSBoost()
+    -- 1. Xóa thùng rác, cây, lá, ghế, cloud, sun, moon, gọn workspace
+    local ws = game.Workspace
+    local namesToRemove = {"Tree", "Leaf", "Leaves", "Grass", "Chair", "Sun", "Moon", "Cloud", "Clouds", "Trash", "Bin", "Rubbish"}
+    local function matchNames(obj)
+        for _, nam in ipairs(namesToRemove) do
+            if string.find(obj.Name:lower(), nam:lower()) then
+                return true
+            end
+        end
+        return false
+    end
+    for _, obj in ipairs(ws:GetDescendants()) do
+        if obj:IsA("BasePart") or obj:IsA("Model") then
+            if matchNames(obj) then
+                pcall(function() obj:Destroy() end)
+            end
+        end
+    end
+
+    -- 2. Giảm đồ họa đất đá, mesh, texture, shadow, cỏ
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            obj.CastShadow = false
+            obj.Material = Enum.Material.SmoothPlastic
+            if string.find(obj.Name:lower(), "grass") then
+                obj.Transparency = 0.3
+            end
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        elseif obj:IsA("MeshPart") then
+            obj.TextureID = ""
+        end
+    end
+
+    -- 3. Disable Shadow toàn Lighting
+    Lighting.GlobalShadows = false
+
+    -- 4. Làm tối Skybox, Night Mode dễ nhìn, xóa mây, mặt trời, mặt trăng
+    Lighting.Brightness = 1
+    Lighting.TimeOfDay = "00:00:00"
+    Lighting.OutdoorAmbient = Color3.fromRGB(80,80,80)
+    Lighting.Ambient = Color3.fromRGB(60,60,60)
+    Lighting.FogEnd = 10000
+    for _, v in ipairs(Lighting:GetChildren()) do
+        if v:IsA("Sky") or v:IsA("SunRaysEffect") or v:IsA("Atmosphere") or v:IsA("Clouds") then
+            v:Destroy()
+        end
+    end
+
+    -- 5. Xóa hiệu ứng không cần thiết, giảm hiệu ứng chiêu thức, ánh sáng, bóng
+    for _, eff in ipairs(workspace:GetDescendants()) do
+        if eff:IsA("ParticleEmitter") or eff:IsA("Trail") or eff:IsA("Beam")
+            or eff:IsA("Explosion") or eff:IsA("Fire") or eff:IsA("Smoke") then
+            eff.Enabled = false
+        elseif eff:IsA("PointLight") or eff:IsA("SpotLight") or eff:IsA("SurfaceLight") then
+            eff.Enabled = false
+        end
+    end
+
+    -- 6. Giảm đồ họa các nút UI
+    local function reduceBtn(btn)
+        pcall(function()
+            btn.BackgroundTransparency = 0.75
+            btn.BackgroundColor3 = Color3.new(1,1,1)
+            btn.TextColor3 = Color3.new(0,0,0)
+            btn.BorderSizePixel = 0
+            if btn:FindFirstChildOfClass("ImageLabel") then btn.ImageTransparency = 1 end
+        end)
+    end
+    for _, scrgui in ipairs(game.CoreGui:GetDescendants()) do
+        if scrgui:IsA("TextButton") or scrgui:IsA("ImageButton") then
+            reduceBtn(scrgui)
+        end
+    end
+    for _, scrgui in ipairs(Player.PlayerGui:GetDescendants()) do
+        if scrgui:IsA("TextButton") or scrgui:IsA("ImageButton") then
+            reduceBtn(scrgui)
+        end
+    end
+
+    -- 7. Skin mình và mọi người trắng toát, mất đầu + mất chân trái (chỉ local)
+    local function applyWhite(char, isLocal)
+        for _, v in ipairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.Color = Color3.new(1,1,1)
+                if isLocal then
+                    if v.Name:lower():find("head") or v.Name:lower():find("leftleg") then
+                        v.Transparency = 1
+                    end
+                end
+            elseif v:IsA("Decal") or v:IsA("Texture") then
+                v.Transparency = 0.3
+            end
+        end
+    end
+    if Player.Character then applyWhite(Player.Character, true) end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= Player and plr.Character then
+            applyWhite(plr.Character, false)
+        end
+    end
+    for _, npc in ipairs(workspace:GetDescendants()) do
+        if npc:IsA("Model") and npc:FindFirstChildWhichIsA("Humanoid") and not Players:GetPlayerFromCharacter(npc) then
+            applyWhite(npc, false)
+        end
+    end
+
+    -- 8. Sweep workspace các object thừa
+    for _, obj in ipairs(game.Workspace:GetDescendants()) do
+        if obj:IsA("Tool") or obj:IsA("Accessory") or obj:IsA("Hat") then
+            pcall(function() obj:Destroy() end)
+        end
+    end
+
+    -- 9. Fix rung, giật, lag: tắt camera shake, motion blur
+    for _, v in ipairs(Lighting:GetChildren()) do
+        if v:IsA("BlurEffect") then v:Destroy() end
+    end
+    if workspace.CurrentCamera:FindFirstChild("CameraShaker") then
+        workspace.CurrentCamera.CameraShaker:Destroy()
+    end
+
+    -- 10. Disable Meshes nếu có
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("SpecialMesh") or obj:IsA("MeshPart") then
+            obj.TextureId = ""
+        end
+    end
+end
+
+-- Button onClick: KHÔNG delay, KHÔNG khựng
+btn.MouseButton1Click:Connect(function()
+    -- Xử lý ngay lập tức khi ấn, không delay, không loop, không khựng
+    FPSBoost()
+end)
+
+-- Tooltip
+btn.MouseEnter:Connect(function() btn.Text = "TỐI ƯU FPS NGAY" end)
+btn.MouseLeave:Connect(function() btn.Text = "FPS BOOST" end)
